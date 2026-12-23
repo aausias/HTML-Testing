@@ -292,7 +292,19 @@ def _movements_section(stocks, base_symbol):
     </td></tr>"""
 
 
-def render(stocks, totals, generated_at=None, base_symbol="$"):
+def _warning_banner(warning):
+    if not warning:
+        return ""
+    return (
+        '<tr><td style="padding-top:12px">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+        'style="background:#fef3c7;border:1px solid #f59e0b;border-radius:12px"><tr>'
+        '<td style="padding:12px 14px;font-size:14px;color:#78350f;line-height:1.5">'
+        f'⚠️ {html.escape(warning)}</td></tr></table></td></tr>'
+    )
+
+
+def render(stocks, totals, generated_at=None, base_symbol="$", warning=None):
     generated_at = generated_at or dt.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
 
     total_val = sum((s.get("position") or {}).get("value_base") or 0 for s in stocks)
@@ -373,6 +385,7 @@ def render(stocks, totals, generated_at=None, base_symbol="$"):
     <div style="font-size:24px;font-weight:800">📊 Tu Dashboard de Acciones</div>
     <div style="color:#64748b;font-size:13px;padding-top:4px">{html.escape(generated_at)} · {html.escape(sources_txt)}</div>
   </td></tr>
+  {_warning_banner(warning)}
   <tr><td style="padding:16px 0">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0f172a;border-radius:14px"><tr><td style="padding:20px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">{totals_rows}</table>

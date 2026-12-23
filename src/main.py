@@ -122,19 +122,52 @@ def _resolve_earnings(ticker, note, today_iso):
     return note
 
 
+def _save_snapshot(pos):
+    """Guarda la última lectura buena de IBKR para usarla de respaldo."""
+    try:
+        data = {
+            "_comment": "Última lectura correcta de IBKR (Flex). Se usa solo si Flex falla.",
+            "captured_at": _now_local().date().isoformat(),
+            "ibkr": pos,
+        }
+        with open(_SNAPSHOT, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+    except Exception as e:
+        print(f"[ibkr] no se pudo guardar el snapshot ({e})")
+
+
 def _load_ibkr(cfg):
-    """Intenta IBKR Flex; si no hay credenciales, usa el snapshot de respaldo."""
+    """Intenta IBKR Flex; si falla, usa la última lectura guardada.
+
+    Devuelve (posiciones, aviso). `aviso` es None si los datos son en vivo;
+    si no, un texto que el email muestra bien visible.
+    """
+    reason = "IBKR Flex no está configurado"
     if cfg.get("portfolio", {}).get("ibkr_enabled", True):
         try:
             pos = ibkr_flex.fetch_positions()
             if pos:
-                return pos
+                _save_snapshot(pos)
+                return pos, None
+            reason = "IBKR Flex no devolvió posiciones"
         except Exception as e:
-            print(f"[ibkr] Flex no disponible ({e}); usando snapshot de respaldo.")
+            msg = str(e)
+            print(f"[ibkr] Flex no disponible ({msg[:200]}); usando snapshot de respaldo.")
+            if "1012" in msg or "expired" in msg.lower():
+                reason = ("El token de IBKR Flex venció: generá uno nuevo en IBKR y "
+                          "actualizá el secret IBKR_FLEX_TOKEN en GitHub")
+            else:
+                reason = "IBKR Flex no respondió"
+    snap = {}
     if os.path.exists(_SNAPSHOT):
         with open(_SNAPSHOT, encoding="utf-8") as f:
-            return json.load(f).get("ibkr", [])
-    return []
+            snap = json.load(f)
+    when = snap.get("captured_at")
+    when_txt = _fmt_date_es(when) if when else "fecha desconocida"
+    warning = (f"{reason}. Las cantidades y el precio medio son de la última lectura "
+               f"guardada ({when_txt}); los precios de mercado sí son de hoy.")
+    return snap.get("ibkr", []), warning
 
 
 def main():
@@ -144,7 +177,7 @@ def main():
     overrides = cfg.get("market", {}).get("symbol_overrides", {})
     base_ccy = cfg.get("portfolio", {}).get("base_currency", "EUR")
 
-    ibkr_pos = _load_ibkr(cfg)
+    ibkr_pos, data_warning = _load_ibkr(cfg)
     revolut_pos = revolut.load_holdings(cfg)
     watchlist = cfg.get("portfolio", {}).get("watchlist", [])
     notes = _load_notes()
@@ -237,7 +270,7 @@ def main():
         "Posiciones": str(sum(1 for s in stocks if s["position"]["quantity"])),
     }
 
-    htmlout = render.render(stocks, totals, base_symbol=sym)
+    htmlout = render.render(stocks, totals, base_symbol=sym, warning=data_warning)
     out_path = cfg["delivery"].get("web_output", "docs/index.html")
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
