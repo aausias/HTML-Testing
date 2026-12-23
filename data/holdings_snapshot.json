@@ -1,0 +1,12 @@
+{
+  "_comment": "Última lectura correcta de IBKR. Se usa solo si Flex falla. Capturada a mano vía IBKR el 2026-12-23 (token Flex vencido); a partir de ahora se actualiza sola en cada lectura buena.",
+  "captured_at": "2026-12-23",
+  "ibkr": [
+    {"ticker": "CLS", "quantity": 140.0064, "avg_price": 283.11525402, "currency": "USD", "market_value": 31435.64, "source": "IBKR"},
+    {"ticker": "NVDA", "quantity": 96.4374, "avg_price": 174.02525058, "currency": "USD", "market_value": 13066.64, "source": "IBKR"},
+    {"ticker": "VWCE", "quantity": 55, "avg_price": 163.13149455, "currency": "EUR", "market_value": 9364.30, "source": "IBKR"},
+    {"ticker": "MELI", "quantity": 4, "avg_price": 1581.6, "currency": "USD", "market_value": 6063.72, "source": "IBKR"},
+    {"ticker": "FNV", "quantity": 15, "avg_price": 283.60333333, "currency": "USD", "market_value": 3761.70, "source": "IBKR"},
+    {"ticker": "ANT", "quantity": 11, "avg_price": 83, "currency": "USD", "market_value": 1550.12, "source": "IBKR"}
+  ]
+}
